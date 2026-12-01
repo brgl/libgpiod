@@ -17,6 +17,7 @@ DUT_PID=""
 declare -A GPIOSIM_CHIP_NAME
 declare -A GPIOSIM_CHIP_PATH
 declare -A GPIOSIM_DEV_NAME
+declare -A GPIOSIM_OFFLINE
 GPIOSIM_CONFIGFS="/sys/kernel/config/gpio-sim"
 GPIOSIM_SYSFS="/sys/devices/platform/"
 GPIOSIM_APP_NAME="gpio-tools-test"
@@ -99,6 +100,13 @@ gpiosim_chip() {
 	GPIOSIM_DEV_NAME[$1]=$(<"$DEVPATH/dev_name")
 }
 
+gpiosim_chip_disable() {
+	local NAME=${GPIOSIM_APP_NAME}-$$-$1
+
+	echo 0 > "$GPIOSIM_CONFIGFS/$NAME/live"
+	GPIOSIM_OFFLINE[$1]=1
+}
+
 gpiosim_chip_number() {
 	local NAME=${GPIOSIM_CHIP_NAME[$1]}
 	echo "${NAME#gpiochip}"
@@ -157,7 +165,7 @@ gpiosim_cleanup() {
 
 		local DEVPATH=$GPIOSIM_CONFIGFS/$NAME
 
-		echo 0 > "$DEVPATH/live"
+		[ -n "${GPIOSIM_OFFLINE[$CHIP]}" ] || echo 0 > "$DEVPATH/live"
 		find "$DEVPATH" -type d -name hog -exec rmdir '{}' '+'
 		find "$DEVPATH" -type d -name "line*" -exec rmdir '{}' '+'
 		find "$DEVPATH" -type d -name "bank*" -exec rmdir '{}' '+'
@@ -169,6 +177,7 @@ gpiosim_cleanup() {
 	GPIOSIM_CHIP_NAME=()
 	GPIOSIM_CHIP_PATH=()
 	GPIOSIM_DEV_NAME=()
+	GPIOSIM_OFFLINE=()
 }
 
 run_prog() {
