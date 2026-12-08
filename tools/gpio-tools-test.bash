@@ -5688,10 +5688,16 @@ test_gpioctl_monitor_slow_client_keeps_events() {
 	gpiosim_chip sim0 num_lines=8
 
 	local sim0=${GPIOSIM_CHIP_NAME[sim0]}
-	local out="$SHUNIT_TMPDIR/monitor-keep" pid count i
+	local out="$SHUNIT_TMPDIR/monitor-keep" pid count base i pull
 
 	run_prog gpioctl -c "$sim0" request --both-edges 3
 	status_is 0
+
+	if ! base=$(gpiosim_irq_count 3)
+	then
+		fail "unable to read the interrupt count"
+		return
+	fi
 
 	gpioctl monitor --banner "--format=%e %o" request0 > "$out" 2>&1 &
 	pid=$!
@@ -5704,22 +5710,27 @@ test_gpioctl_monitor_slow_client_keeps_events() {
 	# This many events used to overflow the socket buffer and get the
 	# monitor dropped. Now they fit.
 	kill -STOP "$pid"
-	for i in $(seq 50); do
-		gpiosim_set_pull sim0 3 pull-up
-		gpiosim_set_pull sim0 3 pull-down
+	for i in $(seq 100); do
+		pull=pull-down
+		[ $((i % 2)) -eq 1 ] && pull=pull-up
+
+		gpiosim_set_pull sim0 3 "$pull"
+		if ! gpiosim_wait_irq_count 3 $((base + i))
+		then
+			fail "no interrupt for edge $i"
+			break
+		fi
 	done
 	kill -CONT "$pid"
 
-	# gpio-sim coalesces some of the quick toggles, more of them under load,
-	# so don't expect all 100 but more than the ~50 that used to fit.
 	for i in $(seq 50); do
 		count=$(grep -c ' 3$' "$out")
-		[ "$count" -ge 60 ] && break
+		[ "$count" -ge 100 ] && break
 		sleep 0.1
 	done
 
 	kill -0 "$pid" 2> /dev/null || fail "the monitor was dropped"
-	assertTrue "too few events delivered: $count" "[ $count -ge 60 ]"
+	assertEquals "events delivered" 100 "$count"
 
 	kill "$pid" 2> /dev/null
 	wait "$pid" 2> /dev/null
