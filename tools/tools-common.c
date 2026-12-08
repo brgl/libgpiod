@@ -802,6 +802,29 @@ void validate_resolution(struct line_resolver *resolver, const char *chip_id)
 		exit(EXIT_FAILURE);
 }
 
+/*
+ * Lines on each chip are requested together so make sure there aren't more of
+ * them than fit into a single request.
+ */
+void validate_num_lines_per_chip(struct line_resolver *resolver)
+{
+	int i, j, num_lines;
+
+	for (i = 0; i < resolver->num_chips; i++) {
+		num_lines = 0;
+
+		for (j = 0; j < resolver->num_lines; j++) {
+			if (resolver->lines[j].chip_num == i)
+				num_lines++;
+		}
+
+		if (num_lines > MAX_LINES_PER_REQUEST)
+			die("can only handle up to %d lines per chip, got %d on chip '%s'",
+			    MAX_LINES_PER_REQUEST, num_lines,
+			    get_chip_name(resolver, i));
+	}
+}
+
 void free_line_resolver(struct line_resolver *resolver)
 {
 	gpiotools_free_line_resolver(resolver);

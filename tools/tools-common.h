@@ -21,6 +21,8 @@
 
 #define GETOPT_NULL_LONGOPT	NULL, 0, NULL, 0
 
+#define MAX_LINES_PER_REQUEST	64
+
 #define resolved_line		gpiotools_resolved_line
 #define resolved_chip		gpiotools_resolved_chip
 #define line_resolver		gpiotools_line_resolver
@@ -87,6 +89,7 @@ bool resolve_lines_by_offset(struct line_resolver *resolver,
 			     unsigned int num_lines);
 bool resolve_done(struct line_resolver *resolver);
 void validate_resolution(struct line_resolver *resolver, const char *chip_id);
+void validate_num_lines_per_chip(struct line_resolver *resolver);
 void free_line_resolver(struct line_resolver *resolver);
 int get_line_offsets_and_values(struct line_resolver *resolver, int chip_num,
 				unsigned int *offsets,
