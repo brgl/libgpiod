@@ -77,7 +77,7 @@ static int parse_event_type_or_die(const char *option)
 	if (strcmp(option, "released") == 0)
 		return GPIOD_INFO_EVENT_LINE_RELEASED;
 	if (strcmp(option, "reconfigured") != 0)
-		die("invalid edge: %s", option);
+		die("invalid event type: %s", option);
 
 	return GPIOD_INFO_EVENT_LINE_CONFIG_CHANGED;
 }
