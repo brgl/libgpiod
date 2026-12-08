@@ -235,6 +235,7 @@ int main(int argc, char **argv)
 	free(requests);
 	free(offsets);
 	free(values);
+	flush_stdout_or_die();
 
 	return EXIT_SUCCESS;
 }

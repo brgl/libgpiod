@@ -35,6 +35,7 @@ void print_perror(const char *fmt, ...) PRINTF(1, 2);
 void die(const char *fmt, ...) NORETURN PRINTF(1, 2);
 void die_oom(void) NORETURN;
 void die_perror(const char *fmt, ...) NORETURN PRINTF(1, 2);
+void flush_stdout_or_die(void);
 void print_version(void);
 int parse_bias_or_die(const char *option);
 int parse_line_value_or_die(const char *option);

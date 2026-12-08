@@ -94,6 +94,22 @@ void die_perror(const char *fmt, ...)
 	exit(EXIT_FAILURE);
 }
 
+/*
+ * Output is buffered so write errors, such as with stdout redirected to a full
+ * device, are only noticed when flushing it. Make them fatal so that they
+ * don't go unnoticed.
+ */
+void flush_stdout_or_die(void)
+{
+	bool had_error = ferror(stdout);
+
+	if (fflush(stdout) == EOF)
+		die_perror("error writing to stdout");
+
+	if (had_error)
+		die("error writing to stdout");
+}
+
 void print_version(void)
 {
 	printf("%s v%s (libgpiod v%s)\n",
