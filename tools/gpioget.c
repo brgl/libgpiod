@@ -135,7 +135,7 @@ int main(int argc, char **argv)
 {
 	struct gpiod_line_settings *settings;
 	struct gpiod_request_config *req_cfg;
-	struct gpiod_line_request *request;
+	struct gpiod_line_request **requests;
 	struct gpiod_line_config *line_cfg;
 	struct line_resolver *resolver;
 	enum gpiod_line_value *values;
@@ -157,9 +157,10 @@ int main(int argc, char **argv)
 	validate_resolution(resolver, cfg.chip_id);
 	validate_num_lines_per_chip(resolver);
 
+	requests = calloc(resolver->num_chips, sizeof(*requests));
 	offsets = calloc(resolver->num_lines, sizeof(*offsets));
 	values = calloc(resolver->num_lines, sizeof(*values));
-	if (!offsets || !values)
+	if (!requests || !offsets || !values)
 		die_oom();
 
 	settings = gpiod_line_settings_new();
@@ -199,28 +200,35 @@ int main(int argc, char **argv)
 		if (ret)
 			die_perror("unable to add line settings");
 
-		request = gpiod_chip_request_lines(chip, req_cfg, line_cfg);
-		if (!request)
+		requests[i] = gpiod_chip_request_lines(chip, req_cfg, line_cfg);
+		if (!requests[i])
 			die_perror("unable to request lines");
 
-		if (cfg.hold_period_us)
-			sleep_us(cfg.hold_period_us);
+		gpiod_chip_close(chip);
+	}
 
-		ret = gpiod_line_request_get_values(request, values);
+	/* Hold all lines at once, not the lines of each chip in turn. */
+	if (cfg.hold_period_us)
+		sleep_us(cfg.hold_period_us);
+
+	for (i = 0; i < resolver->num_chips; i++) {
+		ret = gpiod_line_request_get_values(requests[i], values);
 		if (ret)
 			die_perror("unable to read GPIO line values");
 
 		set_line_values(resolver, i, values);
-
-		gpiod_line_request_release(request);
-		gpiod_chip_close(chip);
 	}
+
+	for (i = 0; i < resolver->num_chips; i++)
+		gpiod_line_request_release(requests[i]);
+
 	print_line_vals(resolver, cfg.unquoted, cfg.numeric);
 
 	free_line_resolver(resolver);
 	gpiod_request_config_free(req_cfg);
 	gpiod_line_config_free(line_cfg);
 	gpiod_line_settings_free(settings);
+	free(requests);
 	free(offsets);
 	free(values);
 
