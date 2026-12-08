@@ -128,6 +128,10 @@ static int parse_config(int argc, char **argv, struct config *cfg)
 		}
 	}
 
+	/* The kernel only accepts bias flags together with a direction. */
+	if (cfg->direction == GPIOD_LINE_DIRECTION_AS_IS && cfg->bias)
+		die("can't combine as-is with bias");
+
 	return optind;
 }
 
