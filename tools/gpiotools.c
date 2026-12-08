@@ -211,7 +211,11 @@ GT_API bool gpiotools_resolve_done(struct gpiotools_line_resolver *resolver)
 /*
  * Try to match a single line_info against all requested lines in the resolver.
  * Returns true if the info was claimed by at least one line, false otherwise.
- * On strict-mode uniqueness violation sets errno to EEXIST and returns false.
+ * In strict mode, lines whose name is found on more than one line are marked
+ * as not unique.
+ *
+ * The same info may be claimed by more than one line if they all refer to the
+ * same GPIO line.
  */
 static bool resolve_line(struct gpiotools_line_resolver *resolver,
 			 struct gpiod_line_info *info, int chip_num)
@@ -242,7 +246,7 @@ static bool resolve_line(struct gpiotools_line_resolver *resolver,
 		if (name && strcmp(line->id, name) == 0) {
 			if (resolver->strict && line->resolved) {
 				line->not_unique = true;
-				return false;
+				continue;
 			}
 
 			line->offset = offset;
@@ -357,13 +361,21 @@ err_free_paths:
 
 GT_API void gpiotools_free_line_resolver(struct gpiotools_line_resolver *resolver)
 {
-	int i;
+	int i, j;
 
 	if (!resolver)
 		return;
 
-	for (i = 0; i < resolver->num_lines; i++)
-		gpiod_line_info_free(resolver->lines[i].info);
+	for (i = 0; i < resolver->num_lines; i++) {
+		/* Lines referring to the same GPIO line share the info. */
+		for (j = 0; j < i; j++) {
+			if (resolver->lines[j].info == resolver->lines[i].info)
+				break;
+		}
+
+		if (j == i)
+			gpiod_line_info_free(resolver->lines[i].info);
+	}
 
 	for (i = 0; i < resolver->num_chips; i++) {
 		gpiod_chip_info_free(resolver->chips[i].info);
