@@ -3016,10 +3016,12 @@ static void set_request(int sock, int argc, char **argv)
 			if (!eq)
 				die("expected offset=value, got '%s'",
 				    argv[i + 1]);
+			/* strtoul() would also take blanks and signs. */
+			if (!isdigit((unsigned char)*argv[i + 1]))
+				die("invalid offset in '%s'", argv[i + 1]);
 			errno = 0;
 			off = strtoul(argv[i + 1], &end, 10);
-			if (errno || end == argv[i + 1] || end != eq ||
-			    off > UINT_MAX)
+			if (errno || end != eq || off > UINT_MAX)
 				die("invalid offset in '%s'", argv[i + 1]);
 			msg.set_req.offsets[i] = (unsigned int)off;
 			msg.set_req.values[i] = parse_line_value_or_die(eq + 1);
@@ -3359,8 +3361,7 @@ static unsigned int find_info_line(const struct request_info *info,
 {
 	unsigned int i, found = 0;
 	bool match = false;
-	unsigned long off;
-	char *end;
+	int off;
 
 	for (i = 0; i < info->num_offsets; i++) {
 		if (info->line_names[i][0] == '\0' ||
@@ -3377,11 +3378,10 @@ static unsigned int find_info_line(const struct request_info *info,
 	if (match)
 		return found;
 
-	errno = 0;
-	off = strtoul(line, &end, 10);
-	if (!errno && end != line && *end == '\0') {
+	off = parse_uint(line);
+	if (off >= 0) {
 		for (i = 0; i < info->num_offsets; i++) {
-			if (info->offsets[i] == off)
+			if (info->offsets[i] == (unsigned int)off)
 				return i;
 		}
 	}
