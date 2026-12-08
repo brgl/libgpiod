@@ -4,6 +4,7 @@
 
 /* Common code for GPIO tools. */
 
+#include <ctype.h>
 #include <errno.h>
 #include <gpiod.h>
 #include <inttypes.h>
@@ -307,8 +308,13 @@ int parse_uint(const char *option)
 	unsigned long o;
 	char *end;
 
+	/* strtoul() would also take an empty string, blanks and signs. */
+	if (!isdigit((unsigned char)*option))
+		return -1;
+
+	errno = 0;
 	o = strtoul(option, &end, 10);
-	if (*end == '\0' && o <= INT_MAX)
+	if (!errno && *end == '\0' && o <= INT_MAX)
 		return o;
 
 	return -1;
