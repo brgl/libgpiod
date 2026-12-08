@@ -255,21 +255,41 @@ static void wait_fd(int fd)
 		die_perror("error waiting on request");
 }
 
-/*
- * Apply values from the resolver to the requests.
- * offset and values are scratch pads for working.
- */
-static void apply_values(struct gpiod_line_request **requests,
-			 struct line_resolver *resolver, unsigned int *offsets,
-			 enum gpiod_line_value *values)
+/* Store the current values of all lines in the resolver in prev_values. */
+static void save_values(struct line_resolver *resolver, int *prev_values)
 {
 	int i;
 
+	for (i = 0; i < resolver->num_lines; i++)
+		prev_values[i] = resolver->lines[i].value;
+}
+
+/*
+ * Apply values from the resolver to the requests.
+ * offset and values are scratch pads for working.
+ *
+ * If the values can't be set on a chip, the values of its lines in the
+ * resolver are restored from prev_values so that they keep reflecting the
+ * actual state of the lines.
+ */
+static void apply_values(struct gpiod_line_request **requests,
+			 struct line_resolver *resolver, unsigned int *offsets,
+			 enum gpiod_line_value *values, const int *prev_values)
+{
+	int i, j;
+
 	for (i = 0; i < resolver->num_chips; i++) {
 		get_line_offsets_and_values(resolver, i, offsets, values);
-		if (gpiod_line_request_set_values(requests[i], values))
-			print_perror("unable to set values on '%s'",
-				     get_chip_name(resolver, i));
+		if (!gpiod_line_request_set_values(requests[i], values))
+			continue;
+
+		print_perror("unable to set values on '%s'",
+			     get_chip_name(resolver, i));
+
+		for (j = 0; j < resolver->num_lines; j++) {
+			if (resolver->lines[j].chip_num == i)
+				resolver->lines[j].value = prev_values[j];
+		}
 	}
 }
 
@@ -291,7 +311,7 @@ static void toggle_sequence(int toggles, unsigned long long *toggle_periods,
 			    struct gpiod_line_request **requests,
 			    struct line_resolver *resolver,
 			    unsigned int *offsets,
-			    enum gpiod_line_value *values)
+			    enum gpiod_line_value *values, int *prev_values)
 {
 	int i = 0;
 
@@ -300,8 +320,9 @@ static void toggle_sequence(int toggles, unsigned long long *toggle_periods,
 
 	for (;;) {
 		sleep_us(toggle_periods[i]);
+		save_values(resolver, prev_values);
 		toggle_all_lines(resolver);
-		apply_values(requests, resolver, offsets, values);
+		apply_values(requests, resolver, offsets, values, prev_values);
 
 		i++;
 		if ((i == toggles - 1) && (toggle_periods[i] == 0))
@@ -648,7 +669,7 @@ static char **tab_completion(const char *text, int start, int end)
 static void interact(struct gpiod_line_request **requests,
 		     struct line_resolver *resolver, char **lines,
 		     unsigned int *offsets, enum gpiod_line_value *values,
-		     bool unquoted)
+		     int *prev_values, bool unquoted)
 {
 	int num_words, num_lines, max_words, i;
 	char *line, **words, *line_buf;
@@ -715,21 +736,25 @@ static void interact(struct gpiod_line_request **requests,
 			else if (parse_line_values(num_lines, &words[1], lines,
 						   values, true) &&
 				 valid_lines(resolver, num_lines, lines)) {
+				save_values(resolver, prev_values);
 				set_line_values_subset(resolver, num_lines,
 						       lines, values);
 				apply_values(requests, resolver, offsets,
-					     values);
+					     values, prev_values);
 			}
 			goto cmd_ok;
 		}
 		if (strcmp(words[0], "toggle") == 0) {
+			save_values(resolver, prev_values);
+
 			if (num_lines == 0)
 				toggle_all_lines(resolver);
 			else if (parse_line_ids(num_lines, &words[1], lines) &&
 				 valid_lines(resolver, num_lines, lines))
 				toggle_lines(resolver, num_lines, lines);
 
-			apply_values(requests, resolver, offsets, values);
+			apply_values(requests, resolver, offsets, values,
+				     prev_values);
 			goto cmd_ok;
 		}
 		if (strcmp(words[0], "sleep") == 0) {
@@ -789,9 +814,9 @@ int main(int argc, char **argv)
 	struct gpiod_line_config *line_cfg;
 	struct line_resolver *resolver;
 	enum gpiod_line_value *values;
+	int i, num_lines, ret, *prev;
 	struct gpiod_chip *chip;
 	unsigned int *offsets;
-	int i, num_lines, ret;
 	struct config cfg;
 	char **lines;
 
@@ -841,7 +866,8 @@ int main(int argc, char **argv)
 
 	requests = calloc(resolver->num_chips, sizeof(*requests));
 	offsets = calloc(num_lines, sizeof(*offsets));
-	if (!requests || !offsets)
+	prev = calloc(num_lines, sizeof(*prev));
+	if (!requests || !offsets || !prev)
 		die_oom();
 
 	line_cfg = gpiod_line_config_new();
@@ -896,7 +922,7 @@ int main(int argc, char **argv)
 				cfg.toggle_periods[i] = cfg.hold_period_us;
 
 		toggle_sequence(cfg.toggles, cfg.toggle_periods, requests,
-				resolver, offsets, values);
+				resolver, offsets, values, prev);
 		free(cfg.toggle_periods);
 	}
 
@@ -905,7 +931,7 @@ int main(int argc, char **argv)
 
 #ifdef GPIOSET_INTERACTIVE
 	if (cfg.interactive)
-		interact(requests, resolver, lines, offsets, values,
+		interact(requests, resolver, lines, offsets, values, prev,
 			 cfg.unquoted);
 	else if (!cfg.toggles)
 		wait_fd(gpiod_line_request_get_fd(requests[0]));
@@ -922,6 +948,7 @@ int main(int argc, char **argv)
 	free(lines);
 	free(values);
 	free(offsets);
+	free(prev);
 
 	return EXIT_SUCCESS;
 }
