@@ -158,6 +158,62 @@ gpiosim_wait_value() {
 	return 1
 }
 
+# Print the number of times the interrupt of the simulated line at the given
+# offset fired. The interrupt is identified by its offset only, so this fails
+# unless exactly one simulated line at this offset has an interrupt handler,
+# i.e. is requested with edge detection.
+gpiosim_irq_count() {
+	local OFFSET=$1
+	local IRQ CPU_COUNT FOUND= COUNT=0
+
+	for IRQ in /sys/kernel/irq/*
+	do
+		[ "$(<"$IRQ/chip_name")" = "irq_sim" ] || continue
+		[ "$(<"$IRQ/hwirq")" = "$OFFSET" ] || continue
+		[ -n "$(<"$IRQ/actions")" ] || continue
+
+		if [ -n "$FOUND" ]
+		then
+			echo "more than one requested line at offset $OFFSET" >&2
+			return 1
+		fi
+
+		FOUND=$IRQ
+	done
+
+	if [ -z "$FOUND" ]
+	then
+		echo "no interrupt found for offset $OFFSET" >&2
+		return 1
+	fi
+
+	for CPU_COUNT in $(tr ',' ' ' < "$FOUND/per_cpu_count")
+	do
+		COUNT=$((COUNT + CPU_COUNT))
+	done
+
+	echo "$COUNT"
+}
+
+# Wait until the interrupt of the simulated line at the given offset fired at
+# least the given number of times. gpio-sim merges interrupts triggered faster
+# than they are handled, so wait for each one before triggering the next one
+# if every change must produce an edge event.
+gpiosim_wait_irq_count() {
+	local OFFSET=$1
+	local EXPECTED=$2
+	local COUNT _i
+
+	for _i in {1..200}
+	do
+		COUNT=$(gpiosim_irq_count "$OFFSET") || return 1
+		[ "$COUNT" -ge "$EXPECTED" ] && return 0
+		sleep 0.01
+	done
+
+	return 1
+}
+
 gpiosim_cleanup() {
 	for CHIP in "${!GPIOSIM_CHIP_NAME[@]}"
 	do
