@@ -3,6 +3,7 @@
 // SPDX-FileCopyrightText: 2022 Kent Gibson <warthog618@gmail.com>
 
 #include <ctype.h>
+#include <errno.h>
 #include <gpiod.h>
 #include <getopt.h>
 #include <limits.h>
@@ -244,15 +245,34 @@ static void print_banner(int num_lines, char **lines)
 	fflush(stdout);
 }
 
-static void wait_fd(int fd)
+/*
+ * Wait until any of the requests becomes invalid, which only happens if the
+ * chip it belongs to goes away.
+ */
+static void wait_requests(struct gpiod_line_request **requests,
+			  struct line_resolver *resolver)
 {
-	struct pollfd pfd;
+	struct pollfd *pfds;
+	int i;
 
-	pfd.fd = fd;
-	pfd.events = POLLERR;
+	pfds = calloc(resolver->num_chips, sizeof(*pfds));
+	if (!pfds)
+		die_oom();
 
-	if (poll(&pfd, 1, -1) < 0)
-		die_perror("error waiting on request");
+	/* POLLERR and POLLHUP are always reported, no need to ask for them. */
+	for (i = 0; i < resolver->num_chips; i++)
+		pfds[i].fd = gpiod_line_request_get_fd(requests[i]);
+
+	if (poll(pfds, resolver->num_chips, -1) < 0)
+		die_perror("error waiting on requests");
+
+	for (i = 0; i < resolver->num_chips; i++) {
+		if (pfds[i].revents)
+			die("chip '%s' was removed",
+			    get_chip_name(resolver, i));
+	}
+
+	free(pfds);
 }
 
 /* Store the current values of all lines in the resolver in prev_values. */
@@ -271,17 +291,24 @@ static void save_values(struct line_resolver *resolver, int *prev_values)
  * If the values can't be set on a chip, the values of its lines in the
  * resolver are restored from prev_values so that they keep reflecting the
  * actual state of the lines.
+ *
+ * Returns 0 on success, ENODEV if any of the chips is gone or the errno of the
+ * last failure otherwise.
  */
-static void apply_values(struct gpiod_line_request **requests,
+static int apply_values(struct gpiod_line_request **requests,
 			 struct line_resolver *resolver, unsigned int *offsets,
 			 enum gpiod_line_value *values, const int *prev_values)
 {
-	int i, j;
+	int i, j, err = 0;
 
 	for (i = 0; i < resolver->num_chips; i++) {
 		get_line_offsets_and_values(resolver, i, offsets, values);
 		if (!gpiod_line_request_set_values(requests[i], values))
 			continue;
+
+		/* Don't let other errors hide the removal of a chip. */
+		if (err != ENODEV)
+			err = errno;
 
 		print_perror("unable to set values on '%s'",
 			     get_chip_name(resolver, i));
@@ -291,6 +318,8 @@ static void apply_values(struct gpiod_line_request **requests,
 				resolver->lines[j].value = prev_values[j];
 		}
 	}
+
+	return err;
 }
 
 /* Toggle the values of all lines in the resolver */
@@ -322,7 +351,10 @@ static void toggle_sequence(int toggles, unsigned long long *toggle_periods,
 		sleep_us(toggle_periods[i]);
 		save_values(resolver, prev_values);
 		toggle_all_lines(resolver);
-		apply_values(requests, resolver, offsets, values, prev_values);
+		/* There's no point in toggling lines whose chip is gone. */
+		if (apply_values(requests, resolver, offsets, values,
+				 prev_values) == ENODEV)
+			exit(EXIT_FAILURE);
 
 		i++;
 		if ((i == toggles - 1) && (toggle_periods[i] == 0))
@@ -934,10 +966,10 @@ int main(int argc, char **argv)
 		interact(requests, resolver, lines, offsets, values, prev,
 			 cfg.unquoted);
 	else if (!cfg.toggles)
-		wait_fd(gpiod_line_request_get_fd(requests[0]));
+		wait_requests(requests, resolver);
 #else
 	if (!cfg.toggles)
-		wait_fd(gpiod_line_request_get_fd(requests[0]));
+		wait_requests(requests, resolver);
 #endif
 
 	for (i = 0; i < resolver->num_chips; i++)
