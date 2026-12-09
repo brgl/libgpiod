@@ -1801,6 +1801,17 @@ test_gpioset_with_interactive_and_toggle() {
 	status_is 1
 }
 
+test_gpioset_with_interactive_and_daemonize() {
+	gpiosim_chip sim0 num_lines=8
+
+	local sim0=${GPIOSIM_CHIP_NAME[sim0]}
+
+	run_prog gpioset --interactive --daemonize --chip "$sim0" 0=1
+
+	output_regex_match ".*can't combine interactive with daemonize"
+	status_is 1
+}
+
 test_gpioset_with_nonexistent_line() {
 	run_prog gpioset nonexistent-line=0
 
