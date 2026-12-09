@@ -2403,6 +2403,16 @@ test_gpiomon_with_initial_state_on_multiple_chips() {
 	num_lines_is 1
 }
 
+test_gpiomon_quiet_with_initial_state() {
+	gpiosim_chip sim0 num_lines=8 line_name=4:foo
+
+	dut_run gpiomon --quiet --initial-state foo
+	dut_read
+	dut_kill
+
+	output_is ""
+}
+
 #
 # gpionotify test cases
 #
