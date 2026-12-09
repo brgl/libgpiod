@@ -2388,6 +2388,21 @@ test_gpiomon_with_initial_state() {
 	output_is "\"0\"=inactive \"1\"=inactive \"2\"=active \"3\"=active \"4\"=inactive \"5\"=active \"6\"=inactive \"7\"=active"
 }
 
+test_gpiomon_with_initial_state_on_multiple_chips() {
+	gpiosim_chip sim0 num_lines=4 line_name=1:foo
+	gpiosim_chip sim1 num_lines=4 line_name=2:bar
+
+	gpiosim_set_pull sim0 1 pull-up
+	gpiosim_set_pull sim1 2 pull-up
+
+	dut_run gpiomon --initial-state foo bar
+	dut_read
+	dut_kill
+
+	output_is "\"foo\"=active \"bar\"=active"
+	num_lines_is 1
+}
+
 #
 # gpionotify test cases
 #
