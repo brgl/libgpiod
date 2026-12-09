@@ -63,11 +63,13 @@ static void print_help(void)
 	printf("  -F, --format <fmt>\tspecify a custom output format\n");
 	printf("      --idle-timeout <period>\n");
 	printf("\t\t\texit gracefully if no events occur for the period specified\n");
+	printf("\t\t\t(0 means no timeout, which is also the default)\n");
 	printf("  -l, --active-low\ttreat the line as active low, flipping the sense of\n");
 	printf("\t\t\trising and falling edges\n");
 	printf("      --localtime\tformat event timestamps as local time\n");
 	printf("  -n, --num-events <num>\n");
 	printf("\t\t\texit after processing num events\n");
+	printf("\t\t\t(0 means no limit, which is also the default)\n");
 	printf("  -p, --debounce-period <period>\n");
 	printf("\t\t\tdebounce the line(s) with the specified period\n");
 	printf("  -q, --quiet\t\tdon't generate any output\n");
