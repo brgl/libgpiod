@@ -1225,6 +1225,32 @@ test_gpioset_interactive_blank_line() {
 	status_is 0
 }
 
+test_gpioset_interactive_set_failure_keeps_values() {
+	gpiosim_chip sim0 num_lines=8 line_name=1:foo line_name=4:bar
+
+	dut_run gpioset --interactive foo=1 bar=0
+
+	gpiosim_check_value sim0 1 1
+	gpiosim_check_value sim0 4 0
+
+	# clear the initial prompt
+	dut_flush
+
+	gpiosim_chip_disable sim0
+
+	dut_write "set bar=1"
+	dut_read
+	output_regex_match "unable to set values"
+
+	dut_write "toggle"
+	dut_read
+	output_regex_match "unable to set values"
+
+	dut_write "get"
+	dut_read
+	output_regex_match "\"foo\"=active \"bar\"=inactive"
+}
+
 test_gpioset_interactive_help() {
 	gpiosim_chip sim0 num_lines=8 line_name=1:foo line_name=4:bar \
 				      line_name=7:baz
