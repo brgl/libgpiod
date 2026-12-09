@@ -687,6 +687,8 @@ static void interact(struct gpiod_line_request **requests,
 
 		line_buf = strdup(line);
 		num_words = split_words(line_buf, max_words, words);
+		if (num_words == 0)
+			goto cmd_done;
 		if (num_words > max_words) {
 			printf("too many command parameters provided\n");
 			goto cmd_done;
