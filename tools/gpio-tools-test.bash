@@ -4516,6 +4516,30 @@ test_gpioctl_set_mixed_positional_and_offset_rejected() {
 	status_is 0
 }
 
+test_gpioctl_set_malformed_offsets() {
+	gpiosim_chip sim0 num_lines=8
+
+	local sim0=${GPIOSIM_CHIP_NAME[sim0]}
+	local arg
+
+	run_prog gpioctl -c "$sim0" request --output 2=inactive
+	status_is 0
+
+	# none of these must be taken for offset 2
+	for arg in " 2=1" "+2=1" "=1"
+	do
+		run_prog gpioctl set request0 "$arg"
+
+		assertContains "$output" "invalid offset in '$arg'"
+		status_is 1
+	done
+
+	gpiosim_check_value sim0 2 0
+
+	run_prog gpioctl stop
+	status_is 0
+}
+
 test_gpioctl_get_by_name_multi_request() {
 	gpiosim_chip sim0 num_lines=8 line_name=2:foo
 	gpiosim_chip sim1 num_lines=8 line_name=5:bar
@@ -5335,6 +5359,15 @@ test_gpioctl_reconfigure_values_for_wrong_lines() {
 	run_prog gpioctl reconfigure request0 --output 1=1 1=0
 	status_is 1
 	output_regex_match ".*line '1' specified more than once.*"
+
+	# offsets must not be preceded by blanks or signs
+	run_prog gpioctl reconfigure request0 --output " 1=1" 2=1
+	status_is 1
+	assertContains "$output" "no line ' 1' in request 0"
+
+	run_prog gpioctl reconfigure request0 --output +1=1 2=1
+	status_is 1
+	assertContains "$output" "no line '+1' in request 0"
 
 	run_prog gpioctl reconfigure request0 --output 1=1 0
 	status_is 1
