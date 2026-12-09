@@ -1654,7 +1654,7 @@ test_gpioset_chip_removed() {
 
 	# removing any of the chips, not only the first one, must be noticed
 	dut_run gpioset --banner foo=1 bar=1
-	dut_regex_match "Setting lines 'foo', and 'bar'..."
+	dut_regex_match "Setting lines 'foo' and 'bar'..."
 
 	gpiosim_check_value sim0 1 1
 	gpiosim_check_value sim1 3 1
