@@ -741,6 +741,26 @@ test_gpioget_with_hold_period() {
 	status_is 0
 }
 
+test_gpioget_with_hold_period_on_multiple_chips() {
+	gpiosim_chip sim0 num_lines=4 line_name=1:foo
+	gpiosim_chip sim1 num_lines=4 line_name=2:bar
+
+	# lines on all chips must be held at the same time
+	dut_run_redirect gpioget --hold-period=1s foo bar
+
+	run_prog gpioinfo foo bar
+
+	output_regex_match ".*\"foo\"\\s+input consumer=\"gpioget\".*"
+	output_regex_match ".*\"bar\"\\s+input consumer=\"gpioget\".*"
+	status_is 0
+
+	dut_wait
+	dut_read_redirect
+
+	output_is "\"foo\"=inactive \"bar\"=inactive"
+	status_is 0
+}
+
 test_gpioget_with_strict_named_line_check() {
 	gpiosim_chip sim0 num_lines=4 line_name=1:foo line_name=2:bar \
 				      line_name=3:foobar
