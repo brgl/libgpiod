@@ -120,5 +120,7 @@ int main(int argc, char **argv)
 		}
 	}
 
+	flush_stdout_or_die();
+
 	return ret;
 }

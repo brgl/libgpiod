@@ -108,6 +108,22 @@ test_gpiodetect_with_nonexistent_chip() {
 ".*cannot find GPIO chip character device 'nonexistent-chip'"
 }
 
+test_gpiodetect_with_stdout_write_error() {
+	gpiosim_chip sim0 num_lines=4
+
+	output=$(timeout 10s gpiodetect "${GPIOSIM_CHIP_NAME[sim0]}" 2>&1 >/dev/full)
+	status=$?
+
+	output_regex_match ".*error writing to stdout: No space left on device"
+	status_is 1
+
+	output=$(timeout 10s gpiodetect "${GPIOSIM_CHIP_NAME[sim0]}" 2>&1 >&-)
+	status=$?
+
+	output_regex_match ".*error writing to stdout: Bad file descriptor"
+	status_is 1
+}
+
 #
 # gpioinfo test cases
 #
@@ -491,6 +507,16 @@ test_gpioinfo_quoted_output_consistency() {
 
 	dut_kill
 	dut_wait
+}
+
+test_gpioinfo_with_stdout_write_error() {
+	gpiosim_chip sim0 num_lines=4
+
+	output=$(timeout 10s gpioinfo --chip "${GPIOSIM_CHIP_NAME[sim0]}" 2>&1 >/dev/full)
+	status=$?
+
+	output_regex_match ".*error writing to stdout: No space left on device"
+	status_is 1
 }
 
 #
@@ -981,6 +1007,16 @@ test_gpioget_with_malformed_offsets() {
 		assertContains "$output" "cannot find line '$id'"
 		status_is 1
 	done
+}
+
+test_gpioget_with_stdout_write_error() {
+	gpiosim_chip sim0 num_lines=4
+
+	output=$(timeout 10s gpioget --chip "${GPIOSIM_CHIP_NAME[sim0]}" 0 2>&1 >/dev/full)
+	status=$?
+
+	output_regex_match ".*error writing to stdout: No space left on device"
+	status_is 1
 }
 
 #
@@ -2531,6 +2567,23 @@ test_gpiomon_quiet_with_initial_state() {
 	output_is ""
 }
 
+test_gpiomon_with_stdout_write_error() {
+	gpiosim_chip sim0 num_lines=4
+
+	local sim0=${GPIOSIM_CHIP_NAME[sim0]}
+
+	coproc timeout 10s gpiomon --num-events=1 --chip "$sim0" 0 2>&1 >/dev/full
+	DUT_PID=$COPROC_PID
+
+	# give the process time to request the line
+	sleep 0.2
+	gpiosim_set_pull sim0 0 pull-up
+
+	dut_regex_match ".*error writing to stdout: No space left on device"
+	dut_wait
+	status_is 1
+}
+
 #
 # gpionotify test cases
 #
@@ -3109,6 +3162,23 @@ test_gpionotify_with_custom_format_unknown_specifier() {
 	request_release_line "$sim0" 4
 	dut_read
 	output_is "%x"
+}
+
+test_gpionotify_with_stdout_write_error() {
+	gpiosim_chip sim0 num_lines=4
+
+	local sim0=${GPIOSIM_CHIP_NAME[sim0]}
+
+	coproc timeout 10s gpionotify --num-events=1 --chip "$sim0" 0 2>&1 >/dev/full
+	DUT_PID=$COPROC_PID
+
+	# give the process time to start watching the line
+	sleep 0.2
+	request_release_line "$sim0" 0
+
+	dut_regex_match ".*error writing to stdout: No space left on device"
+	dut_wait
+	status_is 1
 }
 
 #
