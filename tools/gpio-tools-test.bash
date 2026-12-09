@@ -2208,6 +2208,19 @@ test_gpiomon_more_than_64_lines_across_multiple_chips() {
 	dut_regex_match "b39"
 }
 
+test_gpiomon_banner_with_multiple_lines() {
+	gpiosim_chip sim0 num_lines=8 line_name=1:foo line_name=2:bar \
+				      line_name=3:baz
+
+	dut_run gpiomon --banner foo bar
+	dut_regex_match "^Monitoring lines 'foo' and 'bar'...$"
+	dut_kill
+	dut_wait
+
+	dut_run gpiomon --banner foo bar baz
+	dut_regex_match "^Monitoring lines 'foo', 'bar' and 'baz'...$"
+}
+
 test_gpiomon_exit_after_SIGTERM() {
 	gpiosim_chip sim0 num_lines=8
 
