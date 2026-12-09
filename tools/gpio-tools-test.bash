@@ -912,6 +912,21 @@ test_gpioget_with_trailing_garbage_in_period() {
 	status_is 1
 }
 
+test_gpioget_with_period_without_digits() {
+	gpiosim_chip sim0 num_lines=8
+
+	local sim0=${GPIOSIM_CHIP_NAME[sim0]}
+
+	# none of these must be taken for a period of 0
+	for period in "" "ms" "us" "s" "m" " 5" "+5"
+	do
+		run_prog gpioget --hold-period "$period" --chip "$sim0" 0
+
+		assertContains "$output" "invalid period: $period"
+		status_is 1
+	done
+}
+
 test_gpioget_with_malformed_offsets() {
 	gpiosim_chip sim0 num_lines=8 line_name=2:foo
 
