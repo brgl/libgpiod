@@ -1189,6 +1189,26 @@ test_gpioset_interactive_exit() {
 	status_is 0
 }
 
+test_gpioset_interactive_blank_line() {
+	gpiosim_chip sim0 num_lines=8 line_name=1:foo
+
+	dut_run gpioset --interactive foo=1
+
+	# clear the initial prompt
+	dut_flush
+
+	dut_write "   "
+	dut_write "get"
+	dut_read
+	output_regex_match "\"foo\"=active"
+	assertNotContains "unknown command" "$output"
+
+	dut_write "exit"
+	dut_wait
+
+	status_is 0
+}
+
 test_gpioset_interactive_help() {
 	gpiosim_chip sim0 num_lines=8 line_name=1:foo line_name=4:bar \
 				      line_name=7:baz
