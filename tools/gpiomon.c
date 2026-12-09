@@ -340,8 +340,9 @@ int main(int argc, char **argv)
 	requests = calloc(resolver->num_chips, sizeof(*requests));
 	pollfds = calloc(resolver->num_chips, sizeof(*pollfds));
 	offsets = calloc(resolver->num_lines, sizeof(*offsets));
+	values = calloc(resolver->num_lines, sizeof(*values));
 
-	if (!requests || !pollfds || !offsets)
+	if (!requests || !pollfds || !offsets || !values)
 		die_oom();
 
 	for (i = 0; i < resolver->num_chips; i++) {
@@ -364,17 +365,11 @@ int main(int argc, char **argv)
 				   resolver->chips[i].path);
 
 		if (cfg.initial_state) {
-			values = calloc(resolver->num_lines, sizeof(*values));
-			if (!values)
-				die_oom();
-
 			ret = gpiod_line_request_get_values(requests[i], values);
 			if (ret)
 				die_perror("unable to read GPIO line values");
 
 			set_line_values(resolver, i, values);
-			print_line_vals(resolver, cfg.unquoted, cfg.numeric);
-			free(values);
 		}
 
 		pollfds[i].fd = gpiod_line_request_get_fd(requests[i]);
@@ -385,6 +380,10 @@ int main(int argc, char **argv)
 	gpiod_request_config_free(req_cfg);
 	gpiod_line_config_free(line_cfg);
 	gpiod_line_settings_free(settings);
+
+	/* Only print once the values of the lines on all chips were read. */
+	if (cfg.initial_state)
+		print_line_vals(resolver, cfg.unquoted, cfg.numeric);
 
 	if (cfg.banner)
 		print_banner(argc, argv);
@@ -440,6 +439,7 @@ done:
 	free_line_resolver(resolver);
 	gpiod_edge_event_buffer_free(event_buffer);
 	free(offsets);
+	free(values);
 
 	return EXIT_SUCCESS;
 }
