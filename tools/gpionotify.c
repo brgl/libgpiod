@@ -389,9 +389,6 @@ int main(int argc, char **argv)
 	if (argc < 1)
 		die("at least one GPIO line must be specified");
 
-	if (argc > 64)
-		die("too many lines given");
-
 	resolver = resolve_lines(argc, argv, cfg.chip_id, cfg.strict,
 				 cfg.by_name);
 	validate_resolution(resolver, cfg.chip_id);
