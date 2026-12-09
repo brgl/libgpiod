@@ -924,6 +924,15 @@ test_gpioget_with_invalid_bias() {
 	status_is 1
 }
 
+test_gpioget_with_as_is_and_bias() {
+	gpiosim_chip sim0 num_lines=8
+
+	run_prog gpioget --as-is --bias=pull-up --chip "${GPIOSIM_CHIP_NAME[sim0]}" 0
+
+	output_regex_match ".*can't combine as-is with bias"
+	status_is 1
+}
+
 test_gpioget_with_invalid_hold_period() {
 	gpiosim_chip sim0 num_lines=8
 
