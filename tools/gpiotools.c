@@ -345,6 +345,9 @@ gpiotools_resolve_lines(int num_lines, char **lines, const char *chip_id,
 		}
 	}
 
+	/* The loop may finish before visiting all chips. */
+	for (i = 0; i < num_chips; i++)
+		free(paths[i]);
 	free(paths);
 
 	return resolver;
