@@ -2701,6 +2701,21 @@ test_gpionotify_multiple_lines() {
 	assert_fail dut_readable
 }
 
+test_gpionotify_more_than_64_lines() {
+	gpiosim_chip sim0 num_lines=70
+
+	local sim0=${GPIOSIM_CHIP_NAME[sim0]}
+
+	# lines are watched one by one, there's no limit on their number
+	# shellcheck disable=SC2046
+	dut_run gpionotify --banner --chip "$sim0" $(seq 0 69)
+	dut_regex_match "Watching lines .*"
+
+	request_release_line "$sim0" 69
+	dut_regex_match "[0-9]+\.[0-9]+\\s+requested\\s+$sim0 69"
+	dut_regex_match "[0-9]+\.[0-9]+\\s+released\\s+$sim0 69"
+}
+
 test_gpionotify_multiple_lines_by_name_and_offset() {
 	gpiosim_chip sim0 num_lines=4 line_name=1:foo line_name=2:bar
 
