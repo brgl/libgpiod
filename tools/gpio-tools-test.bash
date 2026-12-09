@@ -2865,6 +2865,17 @@ test_gpionotify_with_invalid_idle_timeout() {
 	status_is 1
 }
 
+test_gpionotify_with_invalid_event_type() {
+	gpiosim_chip sim0 num_lines=8
+
+	local sim0=${GPIOSIM_CHIP_NAME[sim0]}
+
+	run_prog gpionotify --event bad -c "$sim0" 0
+
+	output_regex_match ".*invalid event type: bad"
+	status_is 1
+}
+
 test_gpionotify_with_custom_format_event_type_offset() {
 	gpiosim_chip sim0 num_lines=8
 
