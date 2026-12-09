@@ -382,7 +382,7 @@ int main(int argc, char **argv)
 	gpiod_line_settings_free(settings);
 
 	/* Only print once the values of the lines on all chips were read. */
-	if (cfg.initial_state)
+	if (cfg.initial_state && !cfg.quiet)
 		print_line_vals(resolver, cfg.unquoted, cfg.numeric);
 
 	if (cfg.banner)
