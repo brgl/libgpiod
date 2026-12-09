@@ -1189,6 +1189,22 @@ test_gpioset_interactive_exit() {
 	status_is 0
 }
 
+test_gpioset_interactive_end_of_input() {
+	gpiosim_chip sim0 num_lines=8
+
+	local sim0=${GPIOSIM_CHIP_NAME[sim0]}
+
+	dut_run gpioset --interactive --chip "$sim0" 1=1
+
+	gpiosim_check_value sim0 1 1
+
+	# close the write end of the pipe connected to gpioset's stdin
+	exec {COPROC[1]}>&-
+	dut_wait
+
+	status_is 0
+}
+
 test_gpioset_interactive_blank_line() {
 	gpiosim_chip sim0 num_lines=8 line_name=1:foo
 
