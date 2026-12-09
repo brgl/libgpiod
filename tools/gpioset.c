@@ -677,7 +677,13 @@ static void interact(struct gpiod_line_request **requests,
 		fflush(stdout);
 
 		line = readline(PROMPT);
-		if (!line || line[0] == '\0') {
+		if (!line) {
+			/* End of input, terminate the line after the prompt. */
+			putchar('\n');
+			break;
+		}
+
+		if (line[0] == '\0') {
 			free(line);
 			continue;
 		}
