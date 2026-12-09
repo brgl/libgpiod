@@ -1517,6 +1517,43 @@ test_gpioset_with_lines_strictly_by_name() {
 	gpiosim_check_value sim0 6 0
 }
 
+test_gpioset_chip_removed() {
+	gpiosim_chip sim0 num_lines=8 line_name=1:foo
+	gpiosim_chip sim1 num_lines=8 line_name=3:bar
+
+	local sim1=${GPIOSIM_CHIP_NAME[sim1]}
+
+	# removing any of the chips, not only the first one, must be noticed
+	dut_run gpioset --banner foo=1 bar=1
+	dut_regex_match "Setting lines 'foo', and 'bar'..."
+
+	gpiosim_check_value sim0 1 1
+	gpiosim_check_value sim1 3 1
+
+	gpiosim_chip_disable sim1
+
+	dut_regex_match ".*chip '$sim1' was removed"
+	dut_wait
+
+	status_is 1
+}
+
+test_gpioset_toggle_chip_removed() {
+	gpiosim_chip sim0 num_lines=8 line_name=1:foo
+
+	local sim0=${GPIOSIM_CHIP_NAME[sim0]}
+
+	dut_run gpioset --banner --toggle 100ms foo=1
+	dut_regex_match "Setting line 'foo'..."
+
+	gpiosim_chip_disable sim0
+
+	dut_regex_match ".*unable to set values on '$sim0': No such device"
+	dut_wait
+
+	status_is 1
+}
+
 test_gpioset_interactive_after_SIGTERM() {
 	gpiosim_chip sim0 num_lines=8 line_name=1:foo
 
