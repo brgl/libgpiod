@@ -912,6 +912,21 @@ test_gpioget_with_trailing_garbage_in_period() {
 	status_is 1
 }
 
+test_gpioget_with_malformed_offsets() {
+	gpiosim_chip sim0 num_lines=8 line_name=2:foo
+
+	local sim0=${GPIOSIM_CHIP_NAME[sim0]}
+
+	# none of these must be taken for an offset
+	for id in "" " 2" "+2" "2 "
+	do
+		run_prog gpioget --chip "$sim0" "$id"
+
+		assertContains "$output" "cannot find line '$id'"
+		status_is 1
+	done
+}
+
 #
 # gpioset test cases
 #
@@ -2226,6 +2241,20 @@ test_gpiomon_with_invalid_idle_timeout() {
 
 	output_regex_match ".*invalid period: bad"
 	status_is 1
+}
+
+test_gpiomon_with_malformed_num_events() {
+	gpiosim_chip sim0 num_lines=8
+
+	local sim0=${GPIOSIM_CHIP_NAME[sim0]}
+
+	for num in "" " 1" "+1"
+	do
+		run_prog gpiomon --num-events "$num" -c "$sim0" 0
+
+		assertContains "$output" "invalid number: '$num'"
+		status_is 1
+	done
 }
 
 test_gpiomon_with_custom_format_event_type_offset() {
