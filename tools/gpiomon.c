@@ -239,9 +239,9 @@ static void print_banner(int num_lines, char **lines)
 		printf("Monitoring lines ");
 
 		for (i = 0; i < num_lines - 1; i++)
-			printf("'%s', ", lines[i]);
+			printf(i ? ", '%s'" : "'%s'", lines[i]);
 
-		printf("and '%s'...\n", lines[i]);
+		printf(" and '%s'...\n", lines[i]);
 	} else {
 		printf("Monitoring line '%s'...\n", lines[0]);
 	}
