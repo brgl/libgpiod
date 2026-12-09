@@ -240,7 +240,14 @@ long long parse_period(const char *option)
 	unsigned long long p, m = 0;
 	char *end;
 
+	/* strtoull() would also take an empty string, blanks and signs. */
+	if (!isdigit((unsigned char)*option))
+		return -1;
+
+	errno = 0;
 	p = strtoull(option, &end, 10);
+	if (errno)
+		return -1;
 
 	switch (*end) {
 	case 'u':
