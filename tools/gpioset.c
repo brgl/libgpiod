@@ -223,6 +223,10 @@ static int parse_config(int argc, char **argv, struct config *cfg)
 #ifdef GPIOSET_INTERACTIVE
 	if (cfg->toggles && cfg->interactive)
 		die("can't combine interactive with toggle");
+
+	/* A daemon has no controlling terminal to read the commands from. */
+	if (cfg->daemonize && cfg->interactive)
+		die("can't combine interactive with daemonize");
 #endif
 
 	return optind;
@@ -944,7 +948,7 @@ int main(int argc, char **argv)
 		print_banner(argc, lines);
 
 	if (cfg.daemonize)
-		if (daemon(0, cfg.interactive) < 0)
+		if (daemon(0, 0) < 0)
 			die_perror("unable to daemonize");
 
 	if (cfg.toggles) {
