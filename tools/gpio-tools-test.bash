@@ -830,6 +830,18 @@ test_gpioget_with_chip_but_no_line_specified() {
 	status_is 1
 }
 
+test_gpioget_with_too_many_lines_on_chip() {
+	gpiosim_chip sim0 num_lines=70
+
+	local sim0=${GPIOSIM_CHIP_NAME[sim0]}
+
+	# shellcheck disable=SC2046
+	run_prog gpioget --chip "$sim0" $(seq 0 64)
+
+	output_regex_match ".*can only handle up to 64 lines per chip, got 65 on chip '$sim0'"
+	status_is 1
+}
+
 test_gpioget_with_offset_out_of_range() {
 	gpiosim_chip sim0 num_lines=4
 	local sim0=${GPIOSIM_CHIP_NAME[sim0]}
@@ -1633,6 +1645,18 @@ test_gpioset_with_chip_but_no_line_specified() {
 	status_is 1
 }
 
+test_gpioset_with_too_many_lines_on_chip() {
+	gpiosim_chip sim0 num_lines=70
+
+	local sim0=${GPIOSIM_CHIP_NAME[sim0]}
+
+	# shellcheck disable=SC2046
+	run_prog gpioset --chip "$sim0" $(seq -f "%g=1" 0 64)
+
+	output_regex_match ".*can only handle up to 64 lines per chip, got 65 on chip '$sim0'"
+	status_is 1
+}
+
 test_gpioset_with_offset_out_of_range() {
 	gpiosim_chip sim0 num_lines=4
 
@@ -2085,6 +2109,27 @@ test_gpiomon_multiple_lines_across_multiple_chips() {
 	dut_regex_match "foo"
 
 	assert_fail dut_readable
+}
+
+test_gpiomon_more_than_64_lines_across_multiple_chips() {
+	local names0=() names1=() lines=() i
+
+	for i in $(seq 0 39)
+	do
+		names0+=("line_name=$i:a$i")
+		names1+=("line_name=$i:b$i")
+		lines+=("a$i" "b$i")
+	done
+
+	# the limit of 64 lines applies to each chip separately
+	gpiosim_chip sim0 num_lines=40 "${names0[@]}"
+	gpiosim_chip sim1 num_lines=40 "${names1[@]}"
+
+	dut_run gpiomon --banner --format=%l "${lines[@]}"
+	dut_regex_match "Monitoring lines .*"
+
+	gpiosim_set_pull sim1 39 pull-up
+	dut_regex_match "b39"
 }
 
 test_gpiomon_exit_after_SIGTERM() {
