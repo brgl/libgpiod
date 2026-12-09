@@ -267,6 +267,7 @@ int main(int argc, char **argv)
 	if (argc && resolver->num_found != argc)
 		ret = EXIT_FAILURE;
 	free_line_resolver(resolver);
+	flush_stdout_or_die();
 
 	return ret;
 }

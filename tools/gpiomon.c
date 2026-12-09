@@ -489,7 +489,7 @@ int main(int argc, char **argv)
 	}
 
 	for (;;) {
-		fflush(stdout);
+		flush_stdout_or_die();
 
 		ret = ppoll(pollfds, resolver->num_chips,
 			    cfg.idle_timeout > 0 ? &idle_timeout : NULL, NULL);
@@ -534,6 +534,7 @@ done:
 	gpiod_edge_event_buffer_free(event_buffer);
 	free(offsets);
 	free(values);
+	flush_stdout_or_die();
 
 	return EXIT_SUCCESS;
 }

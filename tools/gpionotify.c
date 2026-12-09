@@ -431,7 +431,7 @@ int main(int argc, char **argv)
 	}
 
 	for (;;) {
-		fflush(stdout);
+		flush_stdout_or_die();
 
 		ret = ppoll(pollfds, resolver->num_chips,
 			    cfg.idle_timeout > 0 ? &idle_timeout : NULL, NULL);
@@ -474,6 +474,7 @@ done:
 	free(pollfds);
 	free(chips);
 	free_line_resolver(resolver);
+	flush_stdout_or_die();
 
 	return EXIT_SUCCESS;
 }
