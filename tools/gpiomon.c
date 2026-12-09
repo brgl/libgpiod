@@ -295,9 +295,6 @@ int main(int argc, char **argv)
 	if (argc < 1)
 		die("at least one GPIO line must be specified");
 
-	if (argc > 64)
-		die("too many lines given");
-
 	settings = gpiod_line_settings_new();
 	if (!settings)
 		die_perror("unable to allocate line settings");
@@ -337,6 +334,7 @@ int main(int argc, char **argv)
 	resolver = resolve_lines(argc, argv, cfg.chip_id, cfg.strict,
 				 cfg.by_name);
 	validate_resolution(resolver, cfg.chip_id);
+	validate_num_lines_per_chip(resolver);
 	requests = calloc(resolver->num_chips, sizeof(*requests));
 	pollfds = calloc(resolver->num_chips, sizeof(*pollfds));
 	offsets = calloc(resolver->num_lines, sizeof(*offsets));

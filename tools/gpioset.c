@@ -893,6 +893,7 @@ int main(int argc, char **argv)
 	resolver = resolve_lines(num_lines, lines, cfg.chip_id, cfg.strict,
 				 cfg.by_name);
 	validate_resolution(resolver, cfg.chip_id);
+	validate_num_lines_per_chip(resolver);
 	for (i = 0; i < num_lines; i++)
 		resolver->lines[i].value = values[i];
 
