@@ -245,7 +245,11 @@ static bool resolve_line(struct gpiotools_line_resolver *resolver,
 		name = gpiod_line_info_get_name(info);
 		if (name && strcmp(line->id, name) == 0) {
 			if (resolver->strict && line->resolved) {
-				line->not_unique = true;
+				/* It may be the line already resolved by offset. */
+				if (line->offset != offset ||
+				    line->chip_num != chip_num)
+					line->not_unique = true;
+
 				continue;
 			}
 
