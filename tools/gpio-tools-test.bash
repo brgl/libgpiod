@@ -792,6 +792,28 @@ test_gpioget_with_lines_strictly_by_name() {
 	status_is 0
 }
 
+test_gpioget_strict_with_offset_matching_own_name() {
+	gpiosim_chip sim0 num_lines=8 line_name=3:3
+
+	local sim0=${GPIOSIM_CHIP_NAME[sim0]}
+
+	gpiosim_set_pull sim0 3 pull-up
+
+	# offset whose line is named the same is not a duplicate
+	run_prog gpioget --strict --chip "$sim0" 3
+
+	output_is "\"3\"=active"
+	status_is 0
+
+	# but an offset matching the name of another line is
+	gpiosim_chip sim1 num_lines=8 line_name=3:5
+
+	run_prog gpioget --strict --chip "${GPIOSIM_CHIP_NAME[sim1]}" 5
+
+	output_regex_match ".*line '5' is not unique"
+	status_is 1
+}
+
 test_gpioget_with_no_arguments() {
 	run_prog gpioget
 
