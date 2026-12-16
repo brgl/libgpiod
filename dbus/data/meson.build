@@ -19,6 +19,6 @@ if systemd_enabled
     install_dir: systemd_unit_dir,
   )
   install_data('90-gpio.rules',
-    install_dir: get_option('libdir') / 'udev' / 'rules.d',
+    install_dir: udev_rules_dir,
   )
 endif
