@@ -83,12 +83,6 @@ opt_introspection = opt_introspection.require(
   get_option('default_library') != 'static',
   error_message: 'introspection requires -Ddefault_library=shared or both')
 
-# systemd requires D-Bus.
-if opt_systemd.enabled()
-  assert(opt_dbus.allowed(),
-    'systemd support requires -Ddbus=enabled')
-endif
-
 libgpiod_inc = include_directories('include')
 
 libedit_dep = dependency('libedit', version: '>= 3.1', required: opt_gpioset_interactive)
@@ -166,6 +160,10 @@ if opt_introspection.allowed()
 else
   introspection_enabled = false
 endif
+
+# systemd support consists of the D-Bus daemon's unit file and udev rules.
+opt_systemd = opt_systemd.require(dbus_enabled,
+  error_message: 'systemd support requires D-Bus')
 
 if opt_systemd.allowed()
   systemd_dep = dependency('systemd', required: opt_systemd)
