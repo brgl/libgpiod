@@ -176,6 +176,16 @@ if opt_systemd.allowed()
   endif
 
   systemd_enabled = systemd_unit_dir != ''
+
+  if systemd_enabled
+    # udev never looks in multiarch library directories so don't use libdir.
+    udev_dep = dependency('udev', required: false)
+    if udev_dep.found()
+      udev_rules_dir = udev_dep.get_variable('udevdir') / 'rules.d'
+    else
+      udev_rules_dir = get_option('prefix') / 'lib' / 'udev' / 'rules.d'
+    endif
+  endif
 else
   systemd_enabled = false
 endif
