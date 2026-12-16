@@ -9,7 +9,7 @@ if glib_enabled
   subdir('glib')
 endif
 
-if opt_bindings_python.allowed()
+if python_enabled
   subdir('python')
 endif
 
