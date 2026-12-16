@@ -144,6 +144,9 @@ else
   glib_enabled = false
 endif
 
+opt_dbus = opt_dbus.require(glib_enabled,
+  error_message: 'D-Bus support requires the GLib bindings')
+
 if opt_dbus.allowed()
   gudev_dep      = dependency('gudev-1.0', version: '>= 230', required: opt_dbus)
   gdbus_codegen  = find_program('gdbus-codegen', required: opt_dbus)
