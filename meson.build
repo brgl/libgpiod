@@ -58,7 +58,9 @@ opt_introspection       = get_option('introspection')
 opt_systemd             = get_option('systemd')
 
 if opt_bindings_cxx.allowed()
-  add_languages('cpp', native: false)
+  cxx_enabled = add_languages('cpp', native: false, required: opt_bindings_cxx)
+else
+  cxx_enabled = false
 endif
 
 if get_option('profiling')
@@ -112,7 +114,7 @@ else
   tests_enabled = false
 endif
 
-if opt_bindings_cxx.allowed() and tests_enabled
+if cxx_enabled and tests_enabled
   catch2_test_dep = dependency('catch2-with-main', version: '>= 3.0', required: false)
   cxx_tests_enabled = catch2_test_dep.found()
   if not cxx_tests_enabled
@@ -231,8 +233,8 @@ summary({
   'D-Bus'                 : dbus_enabled,
 }, section: 'Components', bool_yn: true)
 
-bindings_summary = {'C++' : opt_bindings_cxx.allowed()}
-if opt_bindings_cxx.allowed()
+bindings_summary = {'C++' : cxx_enabled}
+if cxx_enabled
   bindings_summary += {'C++ tests' : cxx_tests_enabled}
 endif
 bindings_summary += {
