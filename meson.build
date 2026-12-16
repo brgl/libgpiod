@@ -206,6 +206,21 @@ else
   rust_enabled = false
 endif
 
+if opt_bindings_python.allowed()
+  py = import('python').find_installation('python3', required: opt_bindings_python)
+  python_enabled = py.found()
+  if python_enabled
+    opt_bindings_python = opt_bindings_python.require(
+      py.language_version().version_compare('>= 3.10'),
+      error_message: 'Python bindings require Python >= 3.10')
+    # The C extension needs the Python development files.
+    py_dep = py.dependency(required: opt_bindings_python)
+    python_enabled = opt_bindings_python.allowed() and py_dep.found()
+  endif
+else
+  python_enabled = false
+endif
+
 help2man = find_program('help2man', required: false)
 
 subdir('include')
@@ -247,7 +262,7 @@ if cxx_enabled
   bindings_summary += {'C++ tests' : cxx_tests_enabled}
 endif
 bindings_summary += {
-  'Python'                : opt_bindings_python.allowed(),
+  'Python'                : python_enabled,
   'Rust'                  : rust_enabled,
   'GLib'                  : glib_enabled,
 }
