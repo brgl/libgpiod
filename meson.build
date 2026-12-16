@@ -166,17 +166,16 @@ opt_systemd = opt_systemd.require(dbus_enabled,
   error_message: 'systemd support requires D-Bus')
 
 if opt_systemd.allowed()
-  systemd_dep = dependency('systemd', required: opt_systemd)
-  if systemd_dep.found()
-    opt_systemd_unit_dir = get_option('systemd-unit-dir')
-    if opt_systemd_unit_dir != ''
-      systemd_unit_dir = opt_systemd_unit_dir
-    else
+  # Only query pkg-config if the user didn't tell us where to install units.
+  systemd_unit_dir = get_option('systemd-unit-dir')
+  if systemd_unit_dir == ''
+    systemd_dep = dependency('systemd', required: opt_systemd)
+    if systemd_dep.found()
       systemd_unit_dir = systemd_dep.get_variable('systemdsystemunitdir')
     endif
   endif
 
-  systemd_enabled = systemd_dep.found()
+  systemd_enabled = systemd_unit_dir != ''
 else
   systemd_enabled = false
 endif
