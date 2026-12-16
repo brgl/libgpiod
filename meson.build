@@ -183,6 +183,10 @@ else
   systemd_enabled = false
 endif
 
+# The rust workspace contains gpiosim-sys which links against libgpiosim.
+opt_bindings_rust = opt_bindings_rust.require(tests_enabled,
+  error_message: 'Rust bindings require libgpiosim which is only built with tests')
+
 if opt_bindings_rust.allowed()
   cargo = find_program('cargo', required: opt_bindings_rust)
 
