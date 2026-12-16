@@ -69,7 +69,9 @@ else
   profiling_link_args = []
 endif
 
-# D-Bus implies glib bindings.
+# D-Bus requires glib bindings and implies them if enabled.
+opt_dbus = opt_dbus.require(opt_bindings_glib.allowed(),
+  error_message: 'D-Bus support requires -Dbindings-glib=enabled or auto')
 if opt_dbus.enabled() and not opt_bindings_glib.enabled()
   opt_bindings_glib = opt_dbus
 endif
