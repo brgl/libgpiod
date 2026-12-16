@@ -78,12 +78,6 @@ if opt_dbus.enabled() and not opt_bindings_glib.enabled()
   opt_bindings_glib = opt_dbus
 endif
 
-# Introspection requires glib bindings.
-if opt_introspection.enabled()
-  assert(opt_bindings_glib.allowed(),
-    'introspection requires -Dbindings-glib=enabled')
-endif
-
 # Introspection requires the shared library.
 opt_introspection = opt_introspection.require(
   get_option('default_library') != 'static',
@@ -157,6 +151,10 @@ if opt_dbus.allowed()
 else
   dbus_enabled = false
 endif
+
+# Introspection requires glib bindings.
+opt_introspection = opt_introspection.require(glib_enabled,
+  error_message: 'introspection requires the GLib bindings')
 
 if opt_introspection.allowed()
   gir_dep       = dependency('gobject-introspection-1.0', version: '>= 0.6.2',
