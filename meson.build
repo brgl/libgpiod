@@ -85,6 +85,10 @@ opt_introspection = opt_introspection.require(
 
 libgpiod_inc = include_directories('include')
 
+# gpioset interactive mode is useless without the tools.
+opt_gpioset_interactive = opt_gpioset_interactive.require(opt_tools.allowed(),
+  error_message: 'gpioset interactive mode requires the tools')
+
 libedit_dep = dependency('libedit', version: '>= 3.1', required: opt_gpioset_interactive)
 
 if opt_tests.allowed()

@@ -41,7 +41,7 @@ tools_common_dep = declare_dependency(
 tools_c_args = []
 tools_deps = [libgpiod_dep, libgpiotools_dep, tools_common_dep]
 
-if opt_gpioset_interactive.allowed() and libedit_dep.found()
+if libedit_dep.found()
   tools_c_args += ['-DGPIOSET_INTERACTIVE']
   tools_deps += [libedit_dep]
 endif
