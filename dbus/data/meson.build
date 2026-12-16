@@ -5,7 +5,7 @@ install_data('io.gpiod1.conf',
   install_dir: get_option('sysconfdir') / 'dbus-1' / 'system.d',
 )
 
-if opt_systemd.allowed() and systemd_dep.found()
+if systemd_enabled
   service_conf = configuration_data()
   service_conf.set('prefix', get_option('prefix'))
 
